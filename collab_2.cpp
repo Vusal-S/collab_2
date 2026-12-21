@@ -8,7 +8,7 @@
 
 using namespace std;
 
-double ETA = 0.01;//шаг обучения
+double ETA = 5.e-3;//шаг обучения
 
 double act(double f)	{return tanh(f);}
 double d_act(double f)	{return (1 - f*f);}
@@ -153,6 +153,18 @@ class Net
 		}
 	}
 	
+	double mse(vector<double> x, vector<double> y)
+	{
+		if(x.size()==0) return 0.0;
+		double total_loss=0.0;
+		for(size_t i=0; i<x.size(); i++)
+		{
+			double pred=Forward(x[i]);
+			total_loss+=(pred-y[i])*(pred-y[i]);
+		}
+		return total_loss/x.size();
+	}
+	
 	double loss(const vector<double> &x, const vector<double> &y)
 	{
 		if(x.size()==0) return 0.0;
@@ -248,7 +260,7 @@ int main()
 	clock_t start=clock();
 	
 	double a=0, b=2.0*M_PI;
-	int points=1000;
+	int points=100000;
 	
 	vector<double> x_train, y_train, x_val, y_val;
 	for(int i=0; i<points; i++)
@@ -270,14 +282,15 @@ int main()
 	
 	string act_name="tanh";
 	
-	vector<int> layers={64, 32};
+	vector<int> layers={16, 16, 16};
 	
-	int epochs=200;
+	int epochs=2000;
 	
 	Net net(layers);
-	net.TrainEpoch(x_train, y_train, epochs, 1);
+	net.TrainEpoch(x_train, y_train, epochs, 200);
 	
 	double max_err=net.loss(x_val, y_val);
+	double val_mse = net.mse(x_val, y_val);
 	
 	ofstream fout("net_save.txt"); 
 	if(!fout) return 1;
@@ -327,6 +340,7 @@ int main()
 	info<<"  Points:"<<points;
 	info<<"  Time:"<<time;
 	info<<"  Max err:"<<max_err;
+	info<<"  MSE err:"<<val_mse;
 	
 	info.close();
 	fsin.close();
